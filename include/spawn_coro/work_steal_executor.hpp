@@ -13,6 +13,7 @@
 #include "lazy.hpp"
 #include "spawn_coro.hpp"
 
+
 namespace spawn_coro::work_steal_executor {
 	struct Task final {
 		std::coroutine_handle<> h;
@@ -26,16 +27,17 @@ namespace spawn_coro::work_steal_executor {
 	struct Spawner;
 	template<class F_>
 	concept spawn_coroutine = requires(F_ f, Spawner spa) {
-		{f(spa)};
+		requires (requires{{f(spa)};} || requires {{f()};});
 	};
 	
 	struct WorkStealExecutor final {
 		std::mutex global_mtx;
 		std::stop_source ssrc;
-		std::vector<lazy::Lazy<PerThread>> pool;
 		std::vector<Task> global_que;  // ほんとは並列アクセス可能な連結リストを使うべき
+		std::vector<lazy::Lazy<PerThread>> pool;
 
 		inline WorkStealExecutor(const usize pool_size);
+		inline ~WorkStealExecutor() noexcept;
 
 		void global_push(this WorkStealExecutor& self, Task&& task) {
 			std::unique_lock lck{self.global_mtx};
@@ -118,8 +120,8 @@ namespace spawn_coro::work_steal_executor {
 	inline WorkStealExecutor::WorkStealExecutor(const usize pool_size)
 	: global_mtx{}
 	, ssrc{}
-	, pool(pool_size)
 	, global_que{}
+	, pool(pool_size)
 	{
 		std::random_device rnd{};
 		for(usize i = 0; i < pool_size; ++i) {
@@ -133,6 +135,15 @@ namespace spawn_coro::work_steal_executor {
 		}
 	}
 
+	inline WorkStealExecutor::~WorkStealExecutor() noexcept {
+		for(auto& per_th : this->pool) {
+			per_th->thd.request_stop();
+			per_th->thd.join();
+		}
+		global = nullptr;
+	}
+
+
 	struct Spawner final {
 		using Task = work_steal_executor::Task;
 
@@ -145,6 +156,15 @@ namespace spawn_coro::work_steal_executor {
 	static_assert(spawn_coro::spawner<Spawner>, "work_steal_executor::Spawner is not a model of spawn_coro::spawner.");
 
 	inline void WorkStealExecutor::add(auto&& f) requires spawn_coroutine<std::remove_cvref_t<decltype(f)>> {
-		f(Spawner{});
+		if constexpr(requires{{f(Spawner{})};}) {
+			[](auto f) -> spawn_coro::EndCoro<Spawner> {
+				co_await f(Spawner{});
+			}(std::forward<decltype(f)>(f));
+		}
+		else {
+			[](auto f) -> spawn_coro::EndCoro<Spawner> {
+				co_await f();
+			}(std::forward<decltype(f)>(f));
+		}
 	}
 }
