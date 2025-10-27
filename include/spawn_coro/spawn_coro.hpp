@@ -175,9 +175,43 @@ namespace spawn_coro::spawn_coro::detail {
 			}
 		}
 	};
+
+	template<class Spawner_>
+	struct EndCoro;
+
+	template<class Spawner_>
+	struct EndPromiseType final {
+		static auto get_return_object_on_allocation_failure() noexcept(false) -> EndCoro<Spawner_> {
+			throw bad_alloc::BadAlloc{};
+		}
+
+		auto get_return_object() noexcept -> EndCoro<Spawner_> {
+			return EndCoro<Spawner_>{};
+		}
+
+		auto initial_suspend() noexcept -> std::suspend_never {return {};}
+		auto final_suspend() noexcept -> std::suspend_never {return {};}
+
+		void unhandled_exception() noexcept {
+			std::terminate();
+		}
+
+		auto yield_value(auto&&) noexcept -> std::suspend_always {
+			static_assert([]{return false;}, "spawn_coro: EndCoro does not supported co_yield.");
+		}
+	};
+
+	template<class Spawner_>
+	struct EndCoro final {
+		using promise_type = EndPromiseType<Spawner_>;
+		bool await_ready() const;
+		void await_suspend() const;
+		void await_resume() const;
+	};
 }
 
 namespace spawn_coro::spawn_coro {
 	using detail::spawner;
 	using detail::SpawnCoro;
+	using detail::EndCoro;
 }
