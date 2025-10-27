@@ -94,7 +94,7 @@ namespace spawn_coro::spawn_coro::detail {
 		std::atomic<std::coroutine_handle<>> caller{nullptr};
 		std::atomic<AwaitedDone> awaited_done_flag{AwaitedDone::NotYat};
 
-		SpawnPromiseType() = delete;
+		SpawnPromiseType() = default;
 
 		SpawnPromiseType(const Spawner_& spa, auto&& ...) noexcept
 		: spa{spa}
