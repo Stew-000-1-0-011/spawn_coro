@@ -157,12 +157,12 @@ namespace spawn_coro::work_steal_executor {
 
 	inline void WorkStealExecutor::add(auto&& f) requires spawn_coroutine<std::remove_cvref_t<decltype(f)>> {
 		if constexpr(requires{{f(Spawner{})};}) {
-			[](auto f) -> spawn_coro::EndCoro<Spawner> {
+			[](auto f) -> spawn_coro::EndCoro {
 				co_await f(Spawner{});
 			}(std::forward<decltype(f)>(f));
 		}
 		else if constexpr(requires{{f()};}) {
-			[](auto f) -> spawn_coro::EndCoro<Spawner> {
+			[](auto f) -> spawn_coro::EndCoro {
 				co_await f();
 			}(std::forward<decltype(f)>(f));
 		}
