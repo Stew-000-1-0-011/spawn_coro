@@ -204,9 +204,6 @@ namespace spawn_coro::spawn_coro::detail {
 	template<class Spawner_>
 	struct EndCoro final {
 		using promise_type = EndPromiseType<Spawner_>;
-		bool await_ready() const;
-		void await_suspend() const;
-		void await_resume() const;
 	};
 }
 
