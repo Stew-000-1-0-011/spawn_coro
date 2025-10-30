@@ -161,10 +161,13 @@ namespace spawn_coro::work_steal_executor {
 				co_await f(Spawner{});
 			}(std::forward<decltype(f)>(f));
 		}
-		else {
+		else if constexpr(requires{{f()};}) {
 			[](auto f) -> spawn_coro::EndCoro<Spawner> {
 				co_await f();
 			}(std::forward<decltype(f)>(f));
+		}
+		else {
+			static_assert(false, "argument cannot call with none nor spawner.");
 		}
 	}
 }
