@@ -199,11 +199,23 @@ namespace spawn_coro::spawn_coro::detail {
 		};
 	};
 
-	
+	template<spawner Spawner_>
+	struct SuspendToSpawn final {
+		Spawner_ spa;
+
+		auto await_ready() const noexcept -> bool {
+			return false;
+		}
+		void await_suspend(std::coroutine_handle<> h) {
+			spa.spawn(Spawner_::Task::from_handle(h));
+		}
+		void await_resume() const noexcept {}
+	};
 }
 
 namespace spawn_coro::spawn_coro {
 	using detail::spawner;
 	using detail::SpawnCoro;
+	using detail::SuspendToSpawn;
 	using detail::EndCoro;
 }
