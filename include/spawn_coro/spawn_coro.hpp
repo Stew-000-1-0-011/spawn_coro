@@ -207,7 +207,7 @@ namespace spawn_coro::spawn_coro::detail {
 			return false;
 		}
 		void await_suspend(std::coroutine_handle<> h) {
-			spa.spawn(Spawner_::Task::from_handle(h));
+			spa.spawn(Spawner_::Task::from_handle(std::move(h)));
 		}
 		void await_resume() const noexcept {}
 	};
